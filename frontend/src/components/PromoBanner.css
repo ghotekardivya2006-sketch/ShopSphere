@@ -1,0 +1,107 @@
+.promo-banner-section {
+  position: relative;
+  z-index: 1;
+  padding: 18px 0 0;
+  background: #f8f7fc;
+}
+
+.promo-banner {
+  position: relative;
+  display: flex;
+  min-height: 74px;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  padding: 14px 20px;
+  border: 1px solid #e8e2f1;
+  border-radius: 11px;
+  background: linear-gradient(100deg, #fff 0%, #f8f5fc 62%, #f6edf2 100%);
+  box-shadow: 0 7px 20px rgb(49 36 92 / 5%);
+}
+
+.promo-banner-icon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: #fff0e7;
+  color: #e87a43;
+}
+
+.promo-banner-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.promo-banner-copy strong {
+  color: #352c4c;
+  font-size: 0.75rem;
+}
+
+.promo-banner-copy span {
+  color: #837e8e;
+  font-size: 0.64rem;
+}
+
+.promo-banner-copy b {
+  color: #6747aa;
+}
+
+.promo-banner > a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: #6544aa;
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.promo-banner > a:hover {
+  background: #503683;
+  color: #fff;
+}
+
+.promo-banner-orbit {
+  position: absolute;
+  top: -55px;
+  right: 17%;
+  width: 140px;
+  height: 140px;
+  border: 1px solid rgb(112 78 178 / 8%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 16px rgb(112 78 178 / 3%);
+}
+
+@media (max-width: 575px) {
+  .promo-banner {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .promo-banner-copy {
+    flex-basis: calc(100% - 52px);
+  }
+
+  .promo-banner-copy strong {
+    font-size: 0.67rem;
+  }
+
+  .promo-banner-copy span {
+    font-size: 0.59rem;
+  }
+
+  .promo-banner > a {
+    margin-left: 49px;
+  }
+}

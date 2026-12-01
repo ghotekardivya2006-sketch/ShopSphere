@@ -1,0 +1,30 @@
+.announcement-bar {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 14px;
+  background: #31245c;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.035em;
+  text-align: center;
+}
+
+.announcement-sparkle {
+  color: #ff9a62;
+  font-size: 0.68rem;
+}
+
+.announcement-divider {
+  color: #d3caeb;
+}
+
+@media (max-width: 480px) {
+  .announcement-bar {
+    gap: 6px;
+    font-size: 0.62rem;
+  }
+}

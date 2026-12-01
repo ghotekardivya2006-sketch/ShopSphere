@@ -1,0 +1,178 @@
+.flash-sale-section {
+  position: relative;
+  overflow: hidden;
+  padding: 54px 0 60px;
+  background: linear-gradient(112deg, #302052 0%, #4b347d 56%, #634b91 100%);
+  color: #fff;
+}
+
+.flash-sale-container {
+  position: relative;
+  z-index: 1;
+}
+
+.flash-sale-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.flash-sale-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  color: #ffae79;
+  font-size: 0.61rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.flash-sale-heading h2 {
+  margin: 0;
+  font-size: clamp(1.9rem, 3.5vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+}
+
+.flash-sale-heading h2 span {
+  color: #d5c6fa;
+}
+
+.flash-sale-heading p {
+  margin: 10px 0 0;
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.77rem;
+}
+
+.flash-countdown-wrap {
+  flex: 0 0 auto;
+  padding-bottom: 3px;
+}
+
+.flash-countdown-label {
+  display: block;
+  margin-bottom: 8px;
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+.flash-countdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flash-countdown > span {
+  display: flex;
+  min-width: 48px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 6px 6px;
+  border: 1px solid rgb(255 255 255 / 17%);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 9%);
+}
+
+.flash-countdown strong {
+  color: #fff;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.flash-countdown small {
+  color: rgb(255 255 255 / 67%);
+  font-size: 0.46rem;
+  font-weight: 700;
+}
+
+.flash-countdown > b {
+  color: #e3a978;
+  font-size: 1rem;
+}
+
+.flash-sale-products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.flash-sale-products .product-card {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  align-items: center;
+  border-color: rgb(255 255 255 / 15%);
+  background: rgb(255 255 255 / 96%);
+}
+
+.flash-sale-products .product-image-wrap {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.flash-sale-products .product-info {
+  padding: 12px;
+}
+
+.flash-sale-products .product-quick-add {
+  font-size: 0.58rem;
+}
+
+.flash-sale-decoration {
+  position: absolute;
+  top: -180px;
+  right: -100px;
+  width: 470px;
+  height: 470px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 40px rgb(255 255 255 / 3%), 0 0 0 90px rgb(255 255 255 / 2%);
+}
+
+@media (max-width: 900px) {
+  .flash-sale-products .product-card {
+    grid-template-columns: 1fr;
+  }
+
+  .flash-sale-products .product-image-wrap {
+    aspect-ratio: 1 / 0.85;
+  }
+}
+
+@media (max-width: 650px) {
+  .flash-sale-section {
+    padding: 42px 0;
+  }
+
+  .flash-sale-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .flash-countdown {
+    gap: 6px;
+  }
+
+  .flash-sale-products {
+    grid-template-columns: 1fr;
+  }
+
+  .flash-sale-products .product-card {
+    grid-template-columns: 37% 1fr;
+  }
+
+  .flash-sale-products .product-image-wrap {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 145px;
+  }
+}

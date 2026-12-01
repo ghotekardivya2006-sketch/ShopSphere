@@ -1,0 +1,226 @@
+.budget-finder-section {
+  padding: 44px 0 68px;
+  background: #f8f7fa;
+}
+
+.budget-finder-card {
+  padding: 34px;
+  border: 1px solid #e9e3f3;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(230 221 247 / 60%), transparent 55%),
+    linear-gradient(130deg, #f8f6fc 0%, #fff 60%);
+  box-shadow: 0 8px 26px rgb(49 36 92 / 5%);
+}
+
+.budget-finder-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.budget-finder-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: #7856b8;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.budget-finder-eyebrow i {
+  color: #ed804b;
+  font-size: 0.75rem;
+}
+
+.budget-finder-copy h2 {
+  margin: 0;
+  color: #2e2644;
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.16;
+}
+
+.budget-finder-copy > p {
+  max-width: 430px;
+  margin: 10px 0 18px;
+  color: #85808f;
+  font-size: 0.67rem;
+  line-height: 1.6;
+}
+
+.budget-input-label {
+  margin-bottom: 6px;
+  color: #4b4458;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.budget-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.budget-input-wrap {
+  display: flex;
+  width: 220px;
+  height: 43px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #e3deeb;
+  border-radius: 7px;
+  background: #fff;
+  color: #6b4ca9;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.budget-input-wrap:focus-within {
+  border-color: #a68bcc;
+  box-shadow: 0 0 0 3px rgb(112 78 178 / 9%);
+}
+
+.budget-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #332b44;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.budget-input-suffix {
+  color: #a19ba9;
+  font-size: 0.52rem;
+}
+
+.budget-find-button {
+  display: inline-flex;
+  height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 7px;
+  background: #6544aa;
+  box-shadow: 0 6px 15px rgb(101 68 170 / 18%);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.budget-find-button:hover {
+  transform: translateY(-1px);
+  background: #503683;
+}
+
+.budget-sort-note {
+  margin-top: 9px;
+  color: #9a95a0;
+  font-size: 0.55rem;
+}
+
+.budget-results {
+  max-width: 960px;
+  margin: 25px auto 0;
+}
+
+.budget-results-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  justify-content: center;
+  margin: 0 0 13px;
+  color: #777181;
+  font-size: 0.62rem;
+}
+
+.budget-results-heading strong {
+  color: #44375e;
+  font-size: 0.72rem;
+}
+
+.budget-products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.budget-products-grid .product-image-wrap {
+  aspect-ratio: 1 / 0.92;
+}
+
+.budget-empty-state {
+  display: flex;
+  min-height: 195px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border: 1px dashed #ded6eb;
+  border-radius: 10px;
+  color: #817a8e;
+  text-align: center;
+}
+
+.budget-empty-state > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  margin-bottom: 9px;
+  border-radius: 10px;
+  background: #eee9f7;
+  color: #7655b4;
+}
+
+.budget-empty-state strong {
+  color: #484057;
+  font-size: 0.72rem;
+}
+
+.budget-empty-state p {
+  margin: 5px 0 0;
+  font-size: 0.61rem;
+}
+
+@media (max-width: 900px) {
+  .budget-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  .budget-finder-section {
+    padding: 30px 0 45px;
+  }
+
+  .budget-finder-card {
+    padding: 25px 15px;
+  }
+
+  .budget-input-row {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .budget-input-wrap,
+  .budget-find-button {
+    width: 100%;
+  }
+
+  .budget-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

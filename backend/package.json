@@ -1,0 +1,26 @@
+{
+  "name": "shopsphere-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "owner:setup": "node src/scripts/setupOwner.js",
+    "owner:reset-password": "node src/scripts/resetOwnerPassword.js",
+    "orders:backfill": "node src/scripts/backfillOrderSnapshots.js",
+    "catalogue:seed": "node src/scripts/seedCatalogue.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.19.1"
+  }
+}

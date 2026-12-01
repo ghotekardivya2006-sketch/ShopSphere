@@ -1,0 +1,79 @@
+.privacy-consent-banner {
+  position: fixed;
+  z-index: 1100;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(760px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border: 1px solid #e8e1f3;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgb(35 24 61 / 18%);
+  color: #342d42;
+}
+
+.privacy-consent-banner p {
+  margin: 5px 0;
+  color: #706b79;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.privacy-consent-banner a {
+  color: #624397;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.privacy-consent-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.privacy-consent-actions button {
+  padding: 8px 11px;
+  border: 1px solid #e8e1f3;
+  border-radius: 9px;
+  background: #fff;
+  color: #514a5e;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.privacy-consent-actions .privacy-consent-accept {
+  border-color: #684bb1;
+  background: #684bb1;
+  color: #fff;
+}
+
+.privacy-consent-banner button:focus-visible,
+.privacy-consent-banner a:focus-visible {
+  outline: 3px solid #e89a52;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .privacy-consent-banner {
+    right: 10px;
+    bottom: 10px;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+    width: calc(100vw - 20px);
+  }
+
+  .privacy-consent-actions {
+    flex-direction: row;
+  }
+
+  .privacy-consent-actions button {
+    flex: 1;
+  }
+}
