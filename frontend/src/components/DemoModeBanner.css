@@ -1,0 +1,33 @@
+.demo-mode-banner {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 8px 18px;
+  background: #31234d;
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.demo-mode-banner > i {
+  flex: 0 0 auto;
+  color: #ffc078;
+}
+
+.demo-mode-banner strong {
+  color: #ffd298;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 600px) {
+  .demo-mode-banner {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    font-size: 0.66rem;
+    text-align: left;
+  }
+}

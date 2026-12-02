@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../context/useStore.js'
 import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import { formatRupees } from '../data/storePricing.js'
 import './IntelligencePages.css'
 
@@ -17,6 +18,7 @@ function DemoPaymentPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     apiRequest(`/api/orders/${encodeURIComponent(orderId)}`)
       .then(({ order: result }) => {
@@ -50,6 +52,20 @@ function DemoPaymentPage() {
       setError(requestError.message)
       setBusy(false)
     }
+  }
+
+  if (isDemoMode) {
+    return (
+      <section className="commerce-page-section intelligence-page payment-result-page">
+        <div className="payment-result-card">
+          <span className="payment-result-icon"><i className="bi bi-info-circle" aria-hidden="true" /></span>
+          <p className="commerce-eyebrow">DEMO MODE · NO PAYMENT</p>
+          <h1>Payment simulation is unavailable</h1>
+          <p>Demo checkout creates a local sample order directly. No payment is processed and no order is sent to the ShopSphere backend or MongoDB.</p>
+          <div className="payment-result-actions"><Link className="commerce-primary-button" to="/orders">View local demo orders</Link><Link className="commerce-text-link" to="/products">Continue shopping</Link></div>
+        </div>
+      </section>
+    )
   }
 
   if (loading) return <section className="commerce-page-section"><p className="container" role="status">Loading demo payment…</p></section>

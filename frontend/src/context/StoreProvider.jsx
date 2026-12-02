@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { categories as categoryPresentation } from '../data/storeData.js'
 import { getAnonymousSessionId, readAnalyticsConsent, readStoredAnonymousSessionId, sendActivityEvents, writeAnalyticsConsent } from '../data/activityTracking.js'
-import { apiRequest } from '../data/apiClient.js'
+import { apiRequest, apiUrl } from '../data/apiClient.js'
+import { demoBrandDirectory, demoBrands, demoCategories, demoProducts } from '../data/demoCatalogue.js'
+import { isDemoMode } from '../data/demoMode.js'
 import { StoreContext } from './StoreContext.js'
 
 const STORAGE_KEY = 'shopsphere-store-v1'
@@ -68,11 +70,11 @@ function makeOrderId() {
 
 export function StoreProvider({ children }) {
   const [store, setStore] = useState(loadStore)
-  const [products, setProducts] = useState([])
-  const [categories, setCategories] = useState(categoryPresentation)
-  const [brands, setBrands] = useState([])
-  const [brandDirectory, setBrandDirectory] = useState([])
-  const [catalogueLoading, setCatalogueLoading] = useState(true)
+  const [products, setProducts] = useState(() => isDemoMode ? demoProducts : [])
+  const [categories, setCategories] = useState(() => isDemoMode ? demoCategories : categoryPresentation)
+  const [brands, setBrands] = useState(() => isDemoMode ? demoBrands : [])
+  const [brandDirectory, setBrandDirectory] = useState(() => isDemoMode ? demoBrandDirectory : [])
+  const [catalogueLoading, setCatalogueLoading] = useState(!isDemoMode)
   const storeRef = useRef(store)
   const [notice, setNotice] = useState(null)
   const [search, setSearch] = useState('')
@@ -87,6 +89,7 @@ export function StoreProvider({ children }) {
   const previousLocationPath = useRef(location.pathname)
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     Promise.all([
       apiRequest('/api/products?page=1&pageSize=48&sort=popular'),
@@ -119,6 +122,7 @@ export function StoreProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     const returnedFromOwner = previousLocationPath.current.startsWith('/admin')
       && !location.pathname.startsWith('/admin')
     previousLocationPath.current = location.pathname
@@ -136,6 +140,7 @@ export function StoreProvider({ children }) {
   }, [location.pathname])
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     const savedIds = [
       ...store.cart.map((item) => item.productId),
       ...store.wishlist,
@@ -166,7 +171,7 @@ export function StoreProvider({ children }) {
   }, [notice])
 
   const trackActivity = useCallback((eventOrEvents) => {
-    if (!analyticsConsent) return Promise.resolve(null)
+    if (isDemoMode || !analyticsConsent) return Promise.resolve(null)
     const events = Array.isArray(eventOrEvents) ? eventOrEvents : [eventOrEvents]
     return sendActivityEvents(events).catch((error) => {
       if (!trackingFailureNotified.current) {
@@ -197,7 +202,7 @@ export function StoreProvider({ children }) {
 
   const cartFingerprint = store.cart.map((item) => `${item.productId}:${item.quantity}`).join('|')
   useEffect(() => {
-    if (!analyticsConsent || !cartFingerprint || location.pathname === '/checkout') return undefined
+    if (isDemoMode || !analyticsConsent || !cartFingerprint || location.pathname === '/checkout') return undefined
     const recordAbandonedCart = () => {
       try {
         const groupId = crypto.randomUUID()
@@ -208,7 +213,7 @@ export function StoreProvider({ children }) {
           page: location.pathname,
         }))
         const payload = JSON.stringify({ sessionId: getAnonymousSessionId(), events })
-        if (!navigator.sendBeacon('/api/activity/events', new Blob([payload], { type: 'application/json' }))) {
+        if (!navigator.sendBeacon(apiUrl('/api/activity/events'), new Blob([payload], { type: 'application/json' }))) {
           console.error('The browser could not queue the ShopSphere cart activity event.')
         }
       } catch (error) {
@@ -220,6 +225,11 @@ export function StoreProvider({ children }) {
   }, [analyticsConsent, cartFingerprint, location.pathname])
 
   const updateAnalyticsConsent = async (consented) => {
+    if (isDemoMode) {
+      writeAnalyticsConsent(consented)
+      setAnalyticsConsentState(consented)
+      return true
+    }
     try {
       const sessionId = consented ? getAnonymousSessionId() : readStoredAnonymousSessionId()
       if (!consented) {
@@ -267,6 +277,7 @@ export function StoreProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     const bootstrapVersion = accountBootstrapVersion.current
     const hydrateAccount = async () => {
@@ -301,7 +312,7 @@ export function StoreProvider({ children }) {
   }, [commitStore])
 
   useEffect(() => {
-    if (!accountStateCustomerId || store.account?.id !== accountStateCustomerId) return undefined
+    if (isDemoMode || !accountStateCustomerId || store.account?.id !== accountStateCustomerId) return undefined
     const payload = {
       cart: store.cart,
       wishlist: store.wishlist,
@@ -428,9 +439,13 @@ export function StoreProvider({ children }) {
       productDiscount,
       couponCode: coupon?.valid ? coupon.code : '',
       couponDiscount,
+      discount: productDiscount + couponDiscount,
+      deliveryCharges: 0,
       total: Math.max(0, subtotal - couponDiscount),
-      paymentStatus: 'Demo payment — not charged',
+      paymentMethod: 'demo_local',
+      paymentStatus: 'Demo only — not processed',
       status: 'Placed',
+      isLocalDemo: true,
     }
 
     commitStore((current) => ({
@@ -438,11 +453,15 @@ export function StoreProvider({ children }) {
       cart: [],
       orders: [order, ...current.orders],
     }))
-    setNotice({ message: `Order ${order.id} placed. Demo payment was not processed.`, type: 'success' })
+    setNotice({ message: `Demo order ${order.id} saved only in this browser. It was not sent to ShopSphere or MongoDB.`, type: 'success' })
     return order
   }
 
   const saveAccount = async (account) => {
+    if (isDemoMode) {
+      setNotice({ message: 'Customer sign-in is unavailable in Demo Mode. You can shop and check out as a guest.', type: 'error' })
+      return
+    }
     const safeAccount = { id: account.id, name: account.name.trim(), email: account.email.trim() }
     accountBootstrapVersion.current += 1
     setAccountStateCustomerId('')
@@ -557,11 +576,12 @@ export function StoreProvider({ children }) {
     brands,
     brandDirectory,
     catalogueLoading,
+    isDemoMode,
     cart: store.cart,
     cartCount,
     wishlist: store.wishlist,
     orders: store.orders,
-    account: store.account,
+    account: isDemoMode ? null : store.account,
     activity: store.activity,
     search,
     setSearch,

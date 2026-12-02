@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../context/useStore.js'
 import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import './CommercePages.css'
 import './PrivacyPage.css'
 
@@ -15,6 +16,7 @@ function PrivacyPage() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     apiRequest('/api/auth/me')
       .then(() => apiRequest('/api/privacy/consent'))
@@ -33,6 +35,7 @@ function PrivacyPage() {
   }, [])
 
   const updateAccountConsent = async (consented) => {
+    if (isDemoMode) return
     setSavingAccount(true)
     setError('')
     setMessage('')
@@ -63,9 +66,10 @@ function PrivacyPage() {
             <p>Activity analytics are optional. Shopping, checkout, and account features do not depend on opting in.</p>
           </div>
         </div>
+        {isDemoMode && <p className="intelligence-sample-banner">Demo Mode: browsing activity remains in this browser. It is not sent to ShopSphere or MongoDB.</p>}
         <div className="account-form-card privacy-settings-card">
           <h2>Browser analytics</h2>
-          <p>When enabled, this browser sends page visits, product views and clicks, likes, searches, category views, wishlist/cart actions, checkout starts, and cart abandonment to ShopSphere. Verified purchases are recorded server-side after payment confirmation. Anonymous activity uses a random browser ID and is never retroactively linked to an account.</p>
+          <p>{isDemoMode ? 'In Demo Mode, this setting is stored locally only. No browsing activity is sent to ShopSphere.' : 'When enabled, this browser sends page visits, product views and clicks, likes, searches, category views, wishlist/cart actions, checkout starts, and cart abandonment to ShopSphere. Verified purchases are recorded server-side after payment confirmation. Anonymous activity uses a random browser ID and is never retroactively linked to an account.'}</p>
           <label className="privacy-setting-row">
             <span><strong>Allow activity analytics on this browser</strong><small>Turning this off stops future browser events and rotates the anonymous session ID.</small></span>
             <input type="checkbox" checked={analyticsConsent} onChange={async (event) => {
@@ -74,7 +78,7 @@ function PrivacyPage() {
               if (saved) setMessage(consented ? 'Browser analytics enabled.' : 'Browser analytics disabled.')
             }} />
           </label>
-          <h2>Account-linked analytics</h2>
+          {!isDemoMode && <h2>Account-linked analytics</h2>}
           {!loadingAccount && !authenticated && (
             <p>Sign in to manage whether future activity is associated with your customer account. This is a separate choice from anonymous browser analytics.</p>
           )}
@@ -93,7 +97,7 @@ function PrivacyPage() {
             }}>Clear local browsing history</button>
             <Link to="/products">Continue shopping</Link>
           </div>
-          <p className="intelligence-note">Account-linked event records include your name and email and are retained for up to 180 days, then expire automatically. Order and payment records are retained separately for transaction and legal requirements. ShopSphere never records card numbers, CVV, passwords, or authentication tokens in analytics.</p>
+          {!isDemoMode && <p className="intelligence-note">Account-linked event records include your name and email and are retained for up to 180 days, then expire automatically. Order and payment records are retained separately for transaction and legal requirements. ShopSphere never records card numbers, CVV, passwords, or authentication tokens in analytics.</p>}
         </div>
       </div>
     </section>

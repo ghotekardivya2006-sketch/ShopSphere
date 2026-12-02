@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../context/useStore.js'
 import { formatRupees } from '../data/storePricing.js'
+import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import './IntelligencePages.css'
 
 function PaymentResultPage() {
   const { orderId } = useParams()
-  const { clearPurchasedCartItems } = useStore()
+  const { clearPurchasedCartItems, orders } = useStore()
   const clearPurchasedCartRef = useRef(clearPurchasedCartItems)
   const clearedOrderId = useRef('')
 
@@ -16,24 +18,19 @@ function PaymentResultPage() {
   const [result, setResult] = useState({ loading: true, order: null, error: '' })
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
-    fetch(`/api/orders/${encodeURIComponent(orderId)}`, { credentials: 'include' })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(response.status === 401
-          ? 'Sign in with the account used at checkout to view this payment.'
-          : 'We could not confirm the payment status yet.')
-        return response.json()
-      })
-      .then((data) => {
+    apiRequest(`/api/orders/${encodeURIComponent(orderId)}`)
+      .then(({ order }) => {
         if (active) {
-          if (data.order.paymentStatus === 'paid' && clearedOrderId.current !== data.order._id) {
-            clearedOrderId.current = data.order._id
-            clearPurchasedCartRef.current(data.order.items)
+          if (order.paymentStatus === 'paid' && clearedOrderId.current !== order._id) {
+            clearedOrderId.current = order._id
+            clearPurchasedCartRef.current(order.items)
           }
-          if (['paid', 'failed', 'cancelled', 'pending'].includes(data.order.paymentStatus)) {
+          if (['paid', 'failed', 'cancelled', 'pending'].includes(order.paymentStatus)) {
             sessionStorage.removeItem('shopsphere-checkout-session-v2')
           }
-          setResult({ loading: false, order: data.order, error: '' })
+          setResult({ loading: false, order, error: '' })
         }
       })
       .catch((error) => {
@@ -41,6 +38,22 @@ function PaymentResultPage() {
       })
     return () => { active = false }
   }, [orderId])
+
+  if (isDemoMode) {
+    const order = orders.find((item) => item.id === orderId && item.isLocalDemo)
+    return (
+      <section className="commerce-page-section intelligence-page payment-result-page">
+        <div className="payment-result-card">
+          <span className="payment-result-icon"><i className="bi bi-info-circle" aria-hidden="true" /></span>
+          <p className="commerce-eyebrow">DEMO MODE · NO PAYMENT</p>
+          <h1>{order ? 'Local demo order' : 'Payment is not available'}</h1>
+          <p>{order ? 'This sample order is saved in this browser only. It was not sent to ShopSphere or MongoDB, and no payment was processed.' : 'Demo checkout does not use this payment route. No payment is processed in Demo Mode.'}</p>
+          {order && <div className="payment-result-summary"><span>Order reference</span><strong>{order.id}</strong><span>Amount</span><strong>{formatRupees(order.total)}</strong><span>Payment status</span><strong>Not processed</strong></div>}
+          <div className="payment-result-actions"><Link className="commerce-primary-button" to={order ? `/orders/${order.id}` : '/orders'}>{order ? 'View order details' : 'View local demo orders'}</Link><Link className="commerce-text-link" to="/products">Continue shopping</Link></div>
+        </div>
+      </section>
+    )
+  }
 
   const paid = result.order?.paymentStatus === 'paid'
   const codPending = result.order?.paymentMethod === 'cod' && result.order?.paymentStatus === 'pending'

@@ -1,23 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard.jsx'
 import { useStore } from '../context/useStore.js'
 import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import { formatRupees } from '../data/storePricing.js'
 import './CommercePages.css'
 
 function ProductDetailsPage() {
   const { productId } = useParams()
-  const { addToCart, toggleWishlist, wishlist, recordProductView } = useStore()
+  const { products, addToCart, toggleWishlist, wishlist, recordProductView } = useStore()
   const [productState, setProductState] = useState({ id: '', product: null, error: '' })
-  const product = productState.id === productId ? productState.product : null
-  const productLoading = productState.id !== productId
-  const productError = productState.id === productId ? productState.error : ''
+  const product = isDemoMode
+    ? products.find((item) => item.id === productId) || null
+    : productState.id === productId ? productState.product : null
+  const productLoading = !isDemoMode && productState.id !== productId
+  const productError = isDemoMode
+    ? product ? '' : 'This sample product is not available in the local demo catalogue.'
+    : productState.id === productId ? productState.error : ''
   const [reviews, setReviews] = useState([])
   const [brandSuggestions, setBrandSuggestions] = useState({ id: '', sameBrand: [], alternatives: [], affordable: [], error: '' })
   const [reviewSummary, setReviewSummary] = useState({ count: 0, averageRating: null })
   const [reviewDraft, setReviewDraft] = useState({ rating: 5, title: '', comment: '' })
-  const [reviewMessage, setReviewMessage] = useState('')
+  const [reviewMessage, setReviewMessage] = useState(isDemoMode ? 'Customer reviews are not connected in this local demo.' : '')
   const [reviewBusy, setReviewBusy] = useState(false)
   const recordProductViewRef = useRef(recordProductView)
 
@@ -27,6 +32,11 @@ function ProductDetailsPage() {
 
   useEffect(() => {
     let active = true
+    if (isDemoMode) {
+      if (product) recordProductViewRef.current(productId)
+      return () => { active = false }
+    }
+
     apiRequest(`/api/products/${encodeURIComponent(productId)}`)
       .then(({ product: result }) => {
         if (!active) return
@@ -37,11 +47,28 @@ function ProductDetailsPage() {
         if (active) setProductState({ id: productId, product: null, error: error.message })
       })
     return () => { active = false }
-  }, [productId])
+  }, [product, productId, products])
+
+  const localBrandSuggestions = useMemo(() => {
+    if (!isDemoMode || !product) return null
+    const categoryProducts = products.filter((item) => item.category === product.category && item.id !== product.id)
+    const sameBrand = categoryProducts.filter((item) => item.brandId === product.brandId)
+    const alternatives = categoryProducts.filter((item) => item.brandId !== product.brandId)
+    const affordable = alternatives.filter((item) => item.priceInRupees <= product.priceInRupees)
+    return {
+      id: product.id,
+      sameBrand: sameBrand.sort((first, second) => second.rating - first.rating).slice(0, 3),
+      alternatives: alternatives.slice(0, 3),
+      affordable: affordable.sort((first, second) => first.priceInRupees - second.priceInRupees).slice(0, 3),
+      error: '',
+    }
+  }, [product, products])
 
   useEffect(() => {
     if (!product) return undefined
     let active = true
+    if (isDemoMode) return undefined
+
     const brandQuery = new URLSearchParams({ brandId: product.brandId, sort: 'rating', pageSize: '48' })
     const categoryQuery = new URLSearchParams({ category: product.category, sort: 'rating', pageSize: '48' })
     const affordableQuery = new URLSearchParams({
@@ -71,9 +98,10 @@ function ProductDetailsPage() {
       if (active) setBrandSuggestions({ id: product.id, sameBrand: [], alternatives: [], affordable: [], error: error.message })
     })
     return () => { active = false }
-  }, [product])
+  }, [product, products])
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     apiRequest(`/api/reviews/product/${encodeURIComponent(productId)}`)
       .then((result) => {
@@ -93,7 +121,8 @@ function ProductDetailsPage() {
 
   const isWishlisted = wishlist.includes(product.id)
   const priceOff = product.originalPriceInRupees - product.priceInRupees
-  const recommendations = brandSuggestions.id === product.id ? brandSuggestions : { sameBrand: [], alternatives: [], affordable: [], error: '' }
+  const suggestions = isDemoMode ? localBrandSuggestions : brandSuggestions
+  const recommendations = suggestions?.id === product.id ? suggestions : { sameBrand: [], alternatives: [], affordable: [], error: '' }
   const recommendationGroups = [
     { id: 'brand', title: `Best-rated & more from ${product.brandName || product.brand}`, eyebrow: 'MORE FROM THIS BRAND', items: recommendations.sameBrand },
     { id: 'similar', title: 'Similar finds from other brands', eyebrow: 'SIMILAR PRODUCTS', items: recommendations.alternatives },
@@ -207,7 +236,7 @@ function ProductDetailsPage() {
           </div>
           {reviewMessage && <p className="form-feedback" role="status">{reviewMessage}</p>}
           <div className="product-reviews-layout">
-            <form className="product-review-form" onSubmit={submitReview}>
+            {!isDemoMode && <form className="product-review-form" onSubmit={submitReview}>
               <h3>Write a review</h3>
               <label>Rating
                 <select value={reviewDraft.rating} onChange={(event) => setReviewDraft((current) => ({ ...current, rating: Number(event.target.value) }))}>
@@ -222,7 +251,8 @@ function ProductDetailsPage() {
               </label>
               <button className="commerce-primary-button" type="submit" disabled={reviewBusy}>{reviewBusy ? 'Saving…' : 'Submit verified review'}</button>
               <small>Sign in with the account used for a paid order of this product to submit feedback.</small>
-            </form>
+            </form>}
+            {isDemoMode && <div className="intelligence-sample-banner">Reviews require the live backend and are disabled in Demo Mode.</div>}
             <div className="product-review-list">
               {reviews.length === 0
                 ? <p className="commerce-empty-state">No customer-written reviews yet.</p>

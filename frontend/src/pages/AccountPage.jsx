@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/useStore.js'
 import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import './CommercePages.css'
 
 function AccountPage() {
@@ -26,6 +27,7 @@ function AccountPage() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     apiRequest('/api/auth/profile')
       .then(async ({ profile }) => {
@@ -48,6 +50,10 @@ function AccountPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isDemoMode) {
+      setError('Customer authentication is not available in Demo Mode. You can shop and check out as a guest.')
+      return
+    }
     setError('')
     setBusy(true)
     try {
@@ -106,6 +112,26 @@ function AccountPage() {
     } finally {
       setPasswordBusy(false)
     }
+  }
+
+  if (isDemoMode) {
+    return (
+      <section className="commerce-page-section">
+        <div className="container">
+          <div className="account-form-card">
+            <span className="account-profile-avatar"><i className="bi bi-person" aria-hidden="true" /></span>
+            <p className="commerce-eyebrow">DEMO MODE</p>
+            <h1>Customer sign-in is unavailable</h1>
+            <p className="account-form-intro">This Vercel demo works without the Railway backend. Guest checkout and local demo orders are available, but accounts, profile updates, and password changes require the live backend.</p>
+            <div className="account-profile-links">
+              <Link className="commerce-primary-button" to="/products">Browse products</Link>
+              <Link className="commerce-primary-button" to="/cart">View cart</Link>
+              <Link className="commerce-primary-button" to="/orders">Demo order history</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
   }
 
   if (authLoading && !authenticatedCustomer) {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useStore } from '../context/useStore.js'
 import { formatRupees } from '../data/storePricing.js'
 import { apiRequest } from '../data/apiClient.js'
 import { downloadInvoice } from '../data/invoiceDownload.js'
@@ -23,7 +24,9 @@ function OrderStatus({ status }) {
 }
 
 function OrderCard({ order }) {
-  const methodLabel = order.paymentMethod === 'cod'
+  const methodLabel = order.isLocalDemo
+    ? 'Demo order — saved in this browser only'
+    : order.paymentMethod === 'cod'
     ? 'Cash on Delivery'
     : order.paymentMethod === 'demo_online'
       ? 'Online Payment (Demo)'
@@ -70,6 +73,7 @@ function OrderDetails({ order }) {
           <div><p className="commerce-eyebrow">ORDER DETAILS</p><h1>{order.id}</h1><p>Placed {new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short' })}</p></div>
           <Link className="commerce-text-link" to="/orders"><i className="bi bi-arrow-left" aria-hidden="true" /> All orders</Link>
         </div>
+        {order.isLocalDemo && <p className="intelligence-sample-banner">Demo order only: saved in this browser’s localStorage. It was not sent to ShopSphere or MongoDB, and no payment was processed.</p>}
         <div className="order-detail-layout">
           <article className="order-detail-items-card">
             <h2>Items in this order</h2>
@@ -97,7 +101,7 @@ function OrderDetails({ order }) {
             <span>{order.customer?.email || '—'}</span>
             <span>{order.customer?.phone || '—'}</span>
             <p>{order.customer?.address || '—'}</p>
-            <div className="order-payment-note"><i className="bi bi-info-circle" aria-hidden="true" /> {order.paymentMethod === 'cod' ? 'Cash on Delivery' : order.paymentMethod === 'demo_online' ? 'Online Payment (Demo)' : 'Legacy payment method'} · {order.paymentStatus}</div>
+            <div className="order-payment-note"><i className="bi bi-info-circle" aria-hidden="true" /> {order.isLocalDemo ? 'Demo only — no payment processed' : `${order.paymentMethod === 'cod' ? 'Cash on Delivery' : order.paymentMethod === 'demo_online' ? 'Online Payment (Demo)' : 'Legacy payment method'} · ${order.paymentStatus}`}</div>
             {order.demoTransactionId && <p>Demo transaction ID: {order.demoTransactionId}</p>}
           </aside>
         </div>
@@ -109,6 +113,7 @@ function OrderDetails({ order }) {
 
 function OrdersPage() {
   const { orderId } = useParams()
+  const { orders: localOrders, isDemoMode, products } = useStore()
   const [page, setPage] = useState(1)
   const [serverOrders, setServerOrders] = useState([])
   const [serverOrder, setServerOrder] = useState(null)
@@ -122,6 +127,15 @@ function OrdersPage() {
     let active = true
 
     const loadOrders = async () => {
+      if (isDemoMode) {
+        const demoOrders = localOrders.filter((order) => order.isLocalDemo)
+        if (orderId) setServerOrder(demoOrders.find((order) => order.id === orderId) || null)
+        else setServerOrders(demoOrders)
+        setTotalOrders(demoOrders.length)
+        setLoadState({ key: requestKey, error: '' })
+        return
+      }
+
       let errorMessage = ''
       try {
         if (orderId) {
@@ -141,9 +155,16 @@ function OrdersPage() {
 
     loadOrders()
     return () => { active = false }
-  }, [orderId, page, requestKey])
+  }, [isDemoMode, localOrders, orderId, page, requestKey])
 
-  const selectedOrder = serverOrder && String(serverOrder._id) === orderId ? {
+  const selectedOrder = isDemoMode && serverOrder?.isLocalDemo && serverOrder.id === orderId ? {
+    ...serverOrder,
+    status: serverOrder.status,
+    items: serverOrder.items.map((item) => ({
+      ...item,
+      id: item.id || item.productId,
+    })),
+  } : serverOrder && String(serverOrder._id) === orderId ? {
     ...serverOrder,
     id: String(serverOrder._id),
     createdAt: serverOrder.createdAt,
@@ -170,7 +191,7 @@ function OrdersPage() {
             <span><i className="bi bi-receipt" aria-hidden="true" /></span>
             <h1>We couldn’t find that order.</h1>
             {loadError && <p role="alert">{loadError}</p>}
-            <p>Sign in with the account that placed the order, or check the order reference.</p>
+            <p>{isDemoMode ? 'This order is not available in the local demo data for this browser.' : 'Sign in with the account that placed the order, or check the order reference.'}</p>
             <Link className="commerce-primary-button" to="/orders">View my orders</Link>
           </div>
         </div>
@@ -182,14 +203,14 @@ function OrdersPage() {
     <section className="commerce-page-section">
       <div className="container">
         <div className="commerce-page-heading">
-          <div><p className="commerce-eyebrow">THE GOOD THINGS, ORDERED</p><h1>My orders</h1><p>Your demo and COD orders, payment state, fulfilment progress, and invoices.</p></div>
+          <div><p className="commerce-eyebrow">{isDemoMode ? 'DEMO MODE · THIS BROWSER ONLY' : 'THE GOOD THINGS, ORDERED'}</p><h1>My orders</h1><p>{isDemoMode ? 'Local demo orders only. They are not stored in MongoDB and no payment is processed.' : 'Your demo and COD orders, payment state, fulfilment progress, and invoices.'}</p></div>
           <Link className="commerce-text-link" to="/products"><i className="bi bi-arrow-left" aria-hidden="true" /> Continue shopping</Link>
         </div>
         {loadError && <p className="form-feedback is-error" role="alert">{loadError}</p>}
         {loading && <p role="status">Loading verified orders…</p>}
         {serverOrders.length > 0 ? (
           <div className="orders-list">
-            {serverOrders.map((order) => ({
+            {serverOrders.map((order) => isDemoMode ? order : ({
               ...order,
               id: String(order._id),
               status: order.orderStatus,
@@ -206,11 +227,38 @@ function OrdersPage() {
               </div>
             </div>
           </div>
+        ) : isDemoMode && !loading ? (
+          <>
+            <div className="commerce-empty-state">
+              <span><i className="bi bi-box-seam" aria-hidden="true" /></span>
+              <h2>No demo orders in this browser yet.</h2>
+              <p>Complete guest checkout to add a local demo order. Your order history stays in this browser and is not stored in MongoDB.</p>
+              <Link className="commerce-primary-button" to="/products">Explore products <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+            </div>
+            {products[0] && (
+              <article className="order-card">
+                <header className="order-card-header">
+                  <div><span>ILLUSTRATIVE EXAMPLE ONLY</span><strong>SS-DEMO-EXAMPLE</strong></div>
+                  <div><span>ORDER DATE</span><strong>Example</strong></div>
+                  <div><span>EXAMPLE TOTAL</span><strong>{formatRupees(products[0].priceInRupees)}</strong></div>
+                  <span className="order-status-badge">Preview</span>
+                </header>
+                <div className="order-card-items">
+                  <div className="order-card-item">
+                    <img src={products[0].image} alt="" />
+                    <span><strong>{products[0].name}</strong><small>{products[0].brand} · Example quantity 1</small></span>
+                    <span className="order-item-prices"><strong>{formatRupees(products[0].priceInRupees)}</strong><small>Illustrative price</small></span>
+                  </div>
+                </div>
+                <p className="intelligence-sample-banner">This preview is not an order, customer record, or transaction. It is not saved anywhere. Place a demo order to see your own browser-local order history.</p>
+              </article>
+            )}
+          </>
         ) : !loading && (
           <div className="commerce-empty-state">
             <span><i className="bi bi-box-seam" aria-hidden="true" /></span>
             <h2>No orders just yet.</h2>
-            <p>Orders you place using demo payment or COD will appear here.</p>
+            <p>{isDemoMode ? 'Demo orders you place in this browser will appear here.' : 'Orders you place using demo payment or COD will appear here.'}</p>
             <Link className="commerce-primary-button" to="/products">Explore products <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
           </div>
         )}

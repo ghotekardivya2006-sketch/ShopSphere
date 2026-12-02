@@ -30,6 +30,7 @@ import AdminCataloguePage from './pages/AdminCataloguePage.jsx'
 import AdminBrandsPage from './pages/AdminBrandsPage.jsx'
 import AdminLayout from './components/AdminLayout.jsx'
 import PrivacyConsentBanner from './components/PrivacyConsentBanner.jsx'
+import DemoModeBanner from './components/DemoModeBanner.jsx'
 import StorePageLayout from './components/StorePageLayout.jsx'
 import StoreNotice from './components/StoreNotice.jsx'
 
@@ -51,6 +52,7 @@ function App() {
   return (
     <>
       <ScrollToHash />
+      <DemoModeBanner />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/products" element={<ProductListingPage />} />

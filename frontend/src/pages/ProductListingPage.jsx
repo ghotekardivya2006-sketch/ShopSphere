@@ -9,6 +9,8 @@ import ProductCard from '../components/ProductCard.jsx'
 import ProductFilters from '../components/ProductFilters.jsx'
 import { useStore } from '../context/useStore.js'
 import { apiRequest } from '../data/apiClient.js'
+import { filterCatalogueProducts } from '../data/catalogueFiltering.js'
+import { isDemoMode } from '../data/demoMode.js'
 import './ProductListingPage.css'
 
 const initialFilters = {
@@ -54,8 +56,29 @@ function ProductListingPage() {
     return params.toString()
   }, [filters, page, search, sortBy])
 
+  const demoCatalogue = useMemo(() => {
+    if (!isDemoMode) return null
+    const params = new URLSearchParams(query)
+    return filterCatalogueProducts(featuredProducts, {
+      search: params.get('q') || '',
+      filters: {
+        categories: params.get('category')?.split(',') || [],
+        brands: params.get('brand')?.split(',') || [],
+        minPrice: params.get('minPrice') || '',
+        maxPrice: params.get('maxPrice') || '',
+        minRating: Number(params.get('minRating')) || 0,
+        inStockOnly: params.get('inStock') === 'true',
+      },
+      sortBy: params.get('sort') || 'popular',
+      page: Number(params.get('page')) || 1,
+      pageSize: productsPerPage,
+    })
+  }, [featuredProducts, query])
+
   useEffect(() => {
     let active = true
+    if (isDemoMode) return undefined
+
     const timeoutId = window.setTimeout(() => {
       setCatalogueLoading(true)
       setCatalogueError('')
@@ -76,8 +99,11 @@ function ProductListingPage() {
     }
   }, [query, search])
 
-  const products = catalogue.products
-  const totalProducts = catalogue.total
+  const currentCatalogue = isDemoMode ? demoCatalogue : catalogue
+  const currentCatalogueError = isDemoMode ? '' : catalogueError
+  const currentCatalogueLoading = !isDemoMode && catalogueLoading
+  const products = currentCatalogue.products
+  const totalProducts = currentCatalogue.total
 
   const comparedProducts = useMemo(() => {
     const byId = new Map([...featuredProducts, ...products].map((product) => [product.id, product]))
@@ -217,7 +243,7 @@ function ProductListingPage() {
                   filters={filters}
                   onChange={updateFilter}
                   onClear={clearFilters}
-                  resultCount={catalogue.total}
+                  resultCount={currentCatalogue.total}
                 />
               </div>
               <div className="catalog-results">
@@ -240,9 +266,9 @@ function ProductListingPage() {
                 <p className="catalogue-sample-disclaimer">
                   Sample catalogue listings for UI demonstration. Verify exact models, seller authorization, current stock, price history and warranties before offering products for sale. Brand names identify sample listing entries and do not imply official partnerships.
                 </p>
-                {catalogueError && <p className="listing-empty-state" role="alert">{catalogueError}</p>}
-                {catalogueLoading && <p role="status">Loading products from ShopSphere catalogue…</p>}
-                {!catalogueLoading && !catalogueError && products.length > 0 ? (
+                {currentCatalogueError && <p className="listing-empty-state" role="alert">{currentCatalogueError}</p>}
+                {currentCatalogueLoading && <p role="status">Loading products from ShopSphere catalogue…</p>}
+                {!currentCatalogueLoading && !currentCatalogueError && products.length > 0 ? (
                   <>
                     <div className="listing-product-grid">
                       {products.map((product) => (
@@ -264,11 +290,11 @@ function ProductListingPage() {
                     </div>
                     <div className="load-more-wrap">
                       <button className="load-more-button" type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button>
-                      <span>Page {page} of {catalogue.pages || 1}</span>
-                      <button className="load-more-button" type="button" disabled={page >= catalogue.pages} onClick={() => setPage((current) => current + 1)}>Next</button>
+                      <span>Page {page} of {currentCatalogue.pages || 1}</span>
+                      <button className="load-more-button" type="button" disabled={page >= currentCatalogue.pages} onClick={() => setPage((current) => current + 1)}>Next</button>
                     </div>
                   </>
-                ) : !catalogueLoading && !catalogueError ? (
+                ) : !currentCatalogueLoading && !currentCatalogueError ? (
                   <div className="listing-empty-state">
                     <span><i className="bi bi-search" aria-hidden="true" /></span>
                     <h3>No Products Found</h3>

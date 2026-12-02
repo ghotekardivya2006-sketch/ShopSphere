@@ -1,29 +1,30 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import './IntelligencePages.css'
 
 function RewardsPage() {
   const [rewards, setRewards] = useState(null)
-  const [state, setState] = useState({ loading: true, error: '', signedIn: true })
+  const [state, setState] = useState(() => isDemoMode
+    ? { loading: false, error: '', signedIn: false }
+    : { loading: true, error: '', signedIn: true })
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
-    fetch('/api/rewards/overview', { credentials: 'include' })
-      .then(async (response) => {
-        if (response.status === 401) {
-          if (active) setState({ loading: false, error: '', signedIn: false })
-          return null
-        }
-        if (!response.ok) throw new Error('Rewards are temporarily unavailable. Please try again later.')
-        return response.json()
-      })
+    apiRequest('/api/rewards/overview')
       .then((data) => {
-        if (active && data) {
+        if (active) {
           setRewards(data)
           setState({ loading: false, error: '', signedIn: true })
         }
       })
       .catch((error) => {
+        if (error.status === 401) {
+          if (active) setState({ loading: false, error: '', signedIn: false })
+          return
+        }
         if (active) setState({ loading: false, error: error.message, signedIn: true })
       })
     return () => { active = false }
@@ -35,6 +36,7 @@ function RewardsPage() {
         <div className="commerce-page-heading">
           <div><p className="commerce-eyebrow">GOOD SHOPPING COMES BACK AROUND</p><h1>ShopSphere Rewards</h1><p>Points are credited only after ShopSphere verifies a captured payment.</p></div>
         </div>
+        {isDemoMode && <p className="intelligence-sample-banner">Demo Mode: rewards and account coupons require the live ShopSphere backend and are not simulated here.</p>}
         {state.loading && <p role="status">Loading your rewards…</p>}
         {state.error && <p className="form-feedback is-error" role="alert">{state.error}</p>}
         {!state.loading && !state.signedIn && (

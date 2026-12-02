@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import ProductCard from '../components/ProductCard.jsx'
 import { useStore } from '../context/useStore.js'
 import { getCustomerSegment, getPersonalizedRecommendations } from '../data/customerIntelligence.js'
+import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import './IntelligencePages.css'
 
 function PersonalizedDashboardPage() {
@@ -11,17 +13,14 @@ function PersonalizedDashboardPage() {
   const [orderNotice, setOrderNotice] = useState('')
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
-    fetch('/api/orders', { credentials: 'include' })
-      .then(async (response) => {
-        if (response.status === 401) return { orders: [] }
-        if (!response.ok) throw new Error('Verified order history is temporarily unavailable.')
-        return response.json()
-      })
+    apiRequest('/api/orders')
       .then((data) => {
         if (active) setPaidOrders(data.orders || [])
       })
       .catch((error) => {
+        if (error.status === 401) return
         if (active) setOrderNotice(error.message)
       })
     return () => { active = false }

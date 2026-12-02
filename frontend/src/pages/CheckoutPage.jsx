@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/useStore.js'
 import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 import { calculateCartTotals, formatRupees } from '../data/storePricing.js'
 import './CommercePages.css'
 
@@ -30,7 +31,7 @@ function getCheckoutIdempotencyKey(cart, customer, paymentMethod, couponCode, po
 
 function CheckoutPage() {
   const navigate = useNavigate()
-  const { products, cart, account, trackActivity, clearPurchasedCartItems } = useStore()
+  const { products, cart, account, trackActivity, clearPurchasedCartItems, placeOrder } = useStore()
   const checkoutFingerprint = cart.map((item) => `${item.productId}:${item.quantity}`).sort().join('|')
   const items = cart
     .map((line) => {
@@ -63,6 +64,7 @@ function CheckoutPage() {
   }, [checkoutFingerprint, trackActivity])
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     apiRequest('/api/auth/me')
       .then(async (data) => {
@@ -126,6 +128,15 @@ function CheckoutPage() {
   const handlePlaceOrder = async (event) => {
     event.preventDefault()
     setCheckoutError('')
+    if (isDemoMode) {
+      const order = placeOrder({ customer, coupon: null })
+      if (!order) {
+        setCheckoutError('Your demo order could not be created. Check your cart and try again.')
+        return
+      }
+      navigate(`/orders/${order.id}`)
+      return
+    }
     if (!signedIn) {
       navigate('/login?next=/checkout')
       return
@@ -199,9 +210,9 @@ function CheckoutPage() {
       <div className="container">
         <div className="commerce-page-heading">
           <div>
-            <p className="commerce-eyebrow">SECURE CHECKOUT</p>
+            <p className="commerce-eyebrow">{isDemoMode ? 'DEMO MODE · LOCAL ONLY' : 'SECURE CHECKOUT'}</p>
             <h1>Checkout</h1>
-            <p>Choose a no-charge demo payment or pay on delivery.</p>
+            <p>{isDemoMode ? 'Complete this sample order without signing in or making a payment.' : 'Choose a no-charge demo payment or pay on delivery.'}</p>
           </div>
           <Link className="commerce-text-link" to="/cart"><i className="bi bi-arrow-left" aria-hidden="true" /> Back to cart</Link>
         </div>
@@ -212,48 +223,52 @@ function CheckoutPage() {
               <span className="checkout-step">01</span>
               <div><h2>Delivery details</h2><p>Where should we send your good finds?</p></div>
             </div>
-            {!authLoading && !signedIn && (
+            {!isDemoMode && !authLoading && !signedIn && (
               <p className="intelligence-sample-banner"><i className="bi bi-person-lock" aria-hidden="true" /><span>Sign in before placing your order. <Link to="/login?next=/checkout">Sign in or create an account</Link></span></p>
             )}
+            {isDemoMode && <p className="intelligence-sample-banner"><i className="bi bi-info-circle" aria-hidden="true" /><span>Demo checkout only. Use sample contact details. This order will be saved in this browser’s localStorage, not to the ShopSphere backend or MongoDB. No payment is processed.</span></p>}
             <div className="checkout-fields">
-              <label>Full name<input name="name" autoComplete="name" value={customer.name} readOnly required /></label>
-              <label>Email address<input name="email" type="email" autoComplete="email" value={customer.email} readOnly required /></label>
+              <label>Full name<input name="name" autoComplete="name" value={customer.name} readOnly={!isDemoMode} minLength="2" maxLength="100" onChange={updateCustomer} required /></label>
+              <label>Email address<input name="email" type="email" autoComplete="email" value={customer.email} readOnly={!isDemoMode} maxLength="254" onChange={updateCustomer} required /></label>
               <label>Phone number<input name="phone" type="tel" autoComplete="tel" minLength="8" maxLength="18" value={customer.phone} onChange={updateCustomer} required /></label>
               <label className="checkout-address-field">Delivery address<textarea name="address" autoComplete="street-address" rows="3" minLength="8" maxLength="500" value={customer.address} onChange={updateCustomer} required /></label>
             </div>
 
-            <div className="checkout-form-section checkout-payment-section">
-              <span className="checkout-step">02</span>
-              <div><h2>Payment method</h2><p>Select how this demo order should be handled.</p></div>
-            </div>
-            <div className="checkout-method-options">
-              <label className={`checkout-method-option ${paymentMethod === 'demo_online' ? 'is-selected' : ''}`}>
-                <input type="radio" name="paymentMethod" value="demo_online" checked={paymentMethod === 'demo_online'} onChange={() => setPaymentMethod('demo_online')} />
-                <span><strong>Online Payment (Demo)</strong><small>Choose a simulated successful or failed payment. No real money is transferred.</small></span>
-                <i className="bi bi-credit-card-2-front" aria-hidden="true" />
-              </label>
-              <label className={`checkout-method-option ${paymentMethod === 'cod' ? 'is-selected' : ''}`}>
-                <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={() => {
-                  setPaymentMethod('cod')
-                  setPointsToRedeem('0')
-                }} />
-                <span><strong>Cash on Delivery (COD)</strong><small>Place the order now and pay when it is delivered.</small></span>
-                <i className="bi bi-cash-coin" aria-hidden="true" />
-              </label>
-            </div>
-            {paymentMethod === 'demo_online' && (
-              <fieldset className="demo-outcome-options">
-                <legend>Simulate payment outcome</legend>
-                <label><input type="radio" name="demoOutcome" value="success" checked={demoOutcome === 'success'} onChange={() => setDemoOutcome('success')} /> Successful demo payment</label>
-                <label><input type="radio" name="demoOutcome" value="failure" checked={demoOutcome === 'failure'} onChange={() => setDemoOutcome('failure')} /> Failed demo payment</label>
-              </fieldset>
-            )}
+            {!isDemoMode && <>
+              <div className="checkout-form-section checkout-payment-section">
+                <span className="checkout-step">02</span>
+                <div><h2>Payment method</h2><p>Select how this demo order should be handled.</p></div>
+              </div>
+              <div className="checkout-method-options">
+                <label className={`checkout-method-option ${paymentMethod === 'demo_online' ? 'is-selected' : ''}`}>
+                  <input type="radio" name="paymentMethod" value="demo_online" checked={paymentMethod === 'demo_online'} onChange={() => setPaymentMethod('demo_online')} />
+                  <span><strong>Online Payment (Demo)</strong><small>Choose a simulated successful or failed payment. No real money is transferred.</small></span>
+                  <i className="bi bi-credit-card-2-front" aria-hidden="true" />
+                </label>
+                <label className={`checkout-method-option ${paymentMethod === 'cod' ? 'is-selected' : ''}`}>
+                  <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={() => {
+                    setPaymentMethod('cod')
+                    setPointsToRedeem('0')
+                  }} />
+                  <span><strong>Cash on Delivery (COD)</strong><small>Place the order now and pay when it is delivered.</small></span>
+                  <i className="bi bi-cash-coin" aria-hidden="true" />
+                </label>
+              </div>
+              {paymentMethod === 'demo_online' && (
+                <fieldset className="demo-outcome-options">
+                  <legend>Simulate payment outcome</legend>
+                  <label><input type="radio" name="demoOutcome" value="success" checked={demoOutcome === 'success'} onChange={() => setDemoOutcome('success')} /> Successful demo payment</label>
+                  <label><input type="radio" name="demoOutcome" value="failure" checked={demoOutcome === 'failure'} onChange={() => setDemoOutcome('failure')} /> Failed demo payment</label>
+                </fieldset>
+              )}
+            </>}
+            {isDemoMode && <div className="checkout-form-section checkout-payment-section"><span className="checkout-step">02</span><div><h2>Payment</h2><p>No payment method is collected in Demo Mode.</p></div></div>}
             {checkoutError && <p className="form-feedback is-error" role="alert">{checkoutError}</p>}
-            <button className="commerce-primary-button checkout-place-order" type="submit" disabled={authLoading || !signedIn || submitting}>
-              {submitting ? 'Creating your order…' : `${paymentMethod === 'cod' ? 'Place COD order' : 'Continue to demo payment'} · ${formatRupees(finalTotal)}`}
+            <button className="commerce-primary-button checkout-place-order" type="submit" disabled={(!isDemoMode && (authLoading || !signedIn)) || submitting}>
+              {submitting ? 'Creating your order…' : isDemoMode ? `Place demo order · ${formatRupees(finalTotal)}` : `${paymentMethod === 'cod' ? 'Place COD order' : 'Continue to demo payment'} · ${formatRupees(finalTotal)}`}
               <i className="bi bi-arrow-right" aria-hidden="true" />
             </button>
-            <p className="checkout-disclaimer"><i className="bi bi-info-circle" aria-hidden="true" /> Demo payment is simulated only. No card details are collected and no money moves.</p>
+            <p className="checkout-disclaimer"><i className="bi bi-info-circle" aria-hidden="true" /> {isDemoMode ? 'This is a local demonstration order. No data is sent to MongoDB, and no money moves.' : 'Demo payment is simulated only. No card details are collected and no money moves.'}</p>
           </form>
 
           <aside className="checkout-summary">
@@ -267,7 +282,7 @@ function CheckoutPage() {
                 </div>
               ))}
             </div>
-            <form className="coupon-form" onSubmit={applyCoupon}>
+            {!isDemoMode && <form className="coupon-form" onSubmit={applyCoupon}>
               <label htmlFor="checkout-coupon">Coupon code</label>
               <div>
                 <input id="checkout-coupon" placeholder="Enter coupon code" value={couponInput} onChange={(event) => {
@@ -279,8 +294,9 @@ function CheckoutPage() {
               </div>
               {couponMessage && <p className={`coupon-message ${appliedCoupon ? 'is-valid' : 'is-invalid'}`} role="status">{couponMessage}</p>}
               <small>Available offers are shown from active campaigns. Sign in to see eligible coupons.</small>
-            </form>
-            {paymentMethod === 'demo_online' && rewards?.pointsBalance > 0 && (
+            </form>}
+            {isDemoMode && <p className="intelligence-note">Coupons and rewards are unavailable in this local checkout.</p>}
+            {!isDemoMode && paymentMethod === 'demo_online' && rewards?.pointsBalance > 0 && (
               <label className="points-redemption-field">Redeem points (1 point = ₹1)
                 <input
                   type="number"
@@ -301,7 +317,7 @@ function CheckoutPage() {
               {requestedPoints > 0 && <div className="summary-line"><span>Points redeemed</span><span className="summary-savings">−{formatRupees(requestedPoints)}</span></div>}
               <div className="summary-line"><span>Delivery</span><span>Free</span></div>
               <div className="summary-divider" />
-              <div className="summary-line summary-total"><strong>{paymentMethod === 'cod' ? 'Payable on delivery' : 'Demo payable amount'}</strong><strong>{formatRupees(finalTotal)}</strong></div>
+              <div className="summary-line summary-total"><strong>{isDemoMode ? 'Example total · no payment' : paymentMethod === 'cod' ? 'Payable on delivery' : 'Demo payable amount'}</strong><strong>{formatRupees(finalTotal)}</strong></div>
             </div>
           </aside>
         </div>

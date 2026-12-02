@@ -1,5 +1,7 @@
+import { apiUrl } from './apiClient.js'
+
 export async function downloadAdminCsv(report, query) {
-  const response = await fetch(`/api/admin/exports/${report}?${query}`, { credentials: 'include' })
+  const response = await fetch(apiUrl(`/api/admin/exports/${report}?${query}`), { credentials: 'include' })
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
     throw new Error(data.error || `Report export failed with status ${response.status}.`)

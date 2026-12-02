@@ -14,6 +14,7 @@ import Reviews from '../components/Reviews.jsx'
 import { useStore } from '../context/useStore.js'
 import { getPersonalizedRecommendations } from '../data/customerIntelligence.js'
 import { apiRequest } from '../data/apiClient.js'
+import { isDemoMode } from '../data/demoMode.js'
 
 function filterProducts(products, query) {
   const normalizedQuery = query.trim().toLowerCase()
@@ -28,6 +29,7 @@ function HomePage() {
   const [offers, setOffers] = useState([])
 
   useEffect(() => {
+    if (isDemoMode) return undefined
     let active = true
     apiRequest('/api/products/offers')
       .then(({ offers: activeOffers }) => { if (active) setOffers(activeOffers) })

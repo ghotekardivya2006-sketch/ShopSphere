@@ -115,6 +115,18 @@ Frontend build variables:
 
 Copy `backend/.env.example` and `frontend/.env.example` as references; provider dashboards should hold production values. Build the frontend with `npm ci` and `npm run build` in `frontend` (publish `frontend/dist`); install and start the API with `npm ci` and `npm start` in `backend`. If frontend and API use different origins, keep them on the same HTTPS site (for example, sibling subdomains) or use a same-origin reverse proxy: session cookies are `HttpOnly`, `Secure` in production, and `SameSite=Strict`. Set `FRONTEND_ORIGIN` to the frontend's exact origin.
 
+### Deploying on Render
+
+The backend startup error means Render does not have a production MongoDB URI configured. Do not copy the development `127.0.0.1` URI to Render; it refers to the Render container itself, not your computer or a persistent database.
+
+1. Create a MongoDB Atlas cluster and database user. In Atlas Network Access, allow the backend service's outbound IP addresses if available. If you temporarily use `0.0.0.0/0`, use a strong unique database password and restrict access as soon as possible.
+2. In Render, open the backend Web Service, select **Environment**, and add `MONGODB_URI` with the Atlas connection string for the `shopsphere` database. URL-encode special characters in the database username/password. Keep this value private.
+3. Ensure the backend Web Service uses **Root Directory** `backend`, **Build Command** `npm ci`, and **Start Command** `npm start`. Add `NODE_ENV=production`, `JWT_SECRET` (a randomly generated secret with at least 32 characters), and `FRONTEND_ORIGIN` (the exact HTTPS origin of the deployed frontend, with no path or trailing slash). Preserve any existing `PORT` provided by Render.
+4. Create a Render Static Site for `frontend` with **Root Directory** `frontend`, **Build Command** `npm ci && npm run build`, and **Publish Directory** `dist`. Set build-time `VITE_API_BASE_URL` to the backend service origin, such as `https://your-api.onrender.com`, with no `/api` suffix. Redeploy after setting or changing environment variables.
+5. Confirm `https://your-api.onrender.com/api/health` reports `{"status":"ok","database":"connected"}`, then test registration, login, and an order on the deployed frontend. Do not use real customer data until the deployment and database backups are verified.
+
+Do not set `MONGODB_URI` to `mongodb://127.0.0.1:27017/...` on Render. Do not place Atlas credentials in frontend `VITE_` variables, source files, screenshots, or chat. Render service environment variables are configured in the service dashboard and are not read from your local `.env` file.
+
 Before launch, configure MongoDB network access, TLS, backups and restore testing; provision the owner account; verify the deployed health endpoint and CORS/cookie behavior; and configure host monitoring, log retention, privacy retention, and operational order/payment reconciliation. The local MongoDB URI in the example is for development only; the backend rejects loopback MongoDB URIs in production.
 
 **Payments are not production-integrated:** checkout supports cash on delivery and simulated demo outcomes only. The demo option transfers no money. Connect and test a real payment provider, verified server-side webhooks, refunds, and reconciliation before accepting online payments.

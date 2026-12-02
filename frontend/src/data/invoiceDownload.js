@@ -16,7 +16,9 @@ export function downloadInvoice(order) {
       <td>${escapeHtml(item.priceInRupees)}</td>
       <td>${escapeHtml(item.priceInRupees * item.quantity)}</td>
     </tr>`).join('')
-  const paymentMethod = order.paymentMethod === 'cod'
+  const paymentMethod = order.isLocalDemo
+    ? 'Demo order — saved in this browser only'
+    : order.paymentMethod === 'cod'
     ? 'Cash on Delivery'
     : order.paymentMethod === 'demo_online'
       ? 'Online Payment (Demo)'
@@ -33,7 +35,7 @@ export function downloadInvoice(order) {
     <p>Discount: ₹${escapeHtml(order.discount ?? ((order.productDiscount || 0) + (order.couponDiscount || 0) + (order.pointsRedeemed || 0)))}</p>
     <p>Delivery charges: ₹${escapeHtml(order.deliveryCharges || 0)}</p>
     <h2>Total: ₹${escapeHtml(order.total)}</h2>
-    <footer>${order.paymentMethod === 'demo_online' ? 'Simulated payment only. No real money was transferred.' : order.paymentMethod === 'cod' ? 'Cash on Delivery. Amount is due on delivery.' : 'Historical order invoice.'}</footer>
+    <footer>${order.isLocalDemo ? 'Local demonstration only. This order was not sent to ShopSphere or MongoDB, and no payment was processed.' : order.paymentMethod === 'demo_online' ? 'Simulated payment only. No real money was transferred.' : order.paymentMethod === 'cod' ? 'Cash on Delivery. Amount is due on delivery.' : 'Historical order invoice.'}</footer>
     </body></html>`
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
   const anchor = document.createElement('a')

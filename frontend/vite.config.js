@@ -3,7 +3,9 @@ import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  const isGitHubPagesBuild = (env.GITHUB_PAGES || process.env.GITHUB_PAGES) === 'true'
   return {
+    base: isGitHubPagesBuild ? '/ShopSphere/' : '/',
     plugins: [react()],
     server: {
       proxy: {
