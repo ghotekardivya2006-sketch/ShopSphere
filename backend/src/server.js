@@ -2,12 +2,35 @@ import mongoose from 'mongoose'
 import { createApp } from './app.js'
 import { config, requireServerConfiguration } from './config/environment.js'
 
+function getSafeErrorMessage(error) {
+  let message = error instanceof Error ? error.message : String(error)
+  message = message
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s"'`]+/gi, '[redacted MongoDB connection string]')
+  if (config.mongoUri) message = message.replaceAll(config.mongoUri, '[redacted MongoDB connection string]')
+  if (config.jwtSecret) message = message.replaceAll(config.jwtSecret, '[redacted]')
+  return message
+}
+
 async function startServer() {
   requireServerConfiguration()
-  await mongoose.connect(config.mongoUri)
+  try {
+    await mongoose.connect(config.mongoUri)
+  } catch (error) {
+    console.error(`MongoDB connection failed: ${getSafeErrorMessage(error)}`)
+    throw new Error('ShopSphere API startup aborted because MongoDB could not be reached.')
+  }
+  console.log('MongoDB connected successfully')
+
+  mongoose.connection.on('error', (error) => {
+    console.error(`MongoDB connection failed: ${getSafeErrorMessage(error)}`)
+  })
+  mongoose.connection.on('disconnected', () => {
+    console.error('MongoDB connection disconnected.')
+  })
+
   const app = createApp()
   const server = app.listen(config.port, () => {
-    process.stderr.write(`ShopSphere API listening on port ${config.port}\n`)
+    console.log(`ShopSphere API listening on the configured port ${config.port}`)
   })
 
   const shutdown = async () => {
@@ -19,6 +42,6 @@ async function startServer() {
 }
 
 startServer().catch((error) => {
-  process.stderr.write(`ShopSphere API could not start: ${error.message}\n`)
+  console.error(`ShopSphere API could not start: ${getSafeErrorMessage(error)}`)
   process.exitCode = 1
 })
