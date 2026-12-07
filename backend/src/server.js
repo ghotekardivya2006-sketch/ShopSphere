@@ -12,6 +12,7 @@ function getSafeErrorMessage(error) {
 }
 
 async function startServer() {
+  console.log(`MONGODB_URI configured: ${config.mongoUri.trim().length > 0 ? 'yes' : 'no'}`)
   requireServerConfiguration()
   try {
     await mongoose.connect(config.mongoUri)
@@ -43,5 +44,5 @@ async function startServer() {
 
 startServer().catch((error) => {
   console.error(`ShopSphere API could not start: ${getSafeErrorMessage(error)}`)
-  process.exitCode = 1
+  process.exit(1)
 })

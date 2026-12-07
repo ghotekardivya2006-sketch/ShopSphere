@@ -32,9 +32,9 @@ npm run build
 
 The expected project-site URL is `https://ghotekardivya2006-sketch.github.io/ShopSphere/`. Clear `GITHUB_PAGES` or set it to `false` when building for Vercel.
 
-The repository workflow at `.github/workflows/deploy.yml` performs this build on pushes to `main` and on manual runs, creates a Pages fallback for React Router routes, then deploys only `frontend/dist`. It enables `VITE_DEMO_MODE=true` so the static site works without deploying the backend; demo orders remain browser-local and are not saved to MongoDB. React Router uses Vite's `BASE_URL`, so route links and asset paths work beneath `/ShopSphere/`. In repository settings, open **Pages** and choose **GitHub Actions** as the build and deployment source.
+The repository workflow at `.github/workflows/deploy.yml` performs this build on pushes to `main` and on manual runs, creates a Pages fallback for React Router routes, then deploys only `frontend/dist`. It disables Demo Mode and builds with the public Railway API origin in `VITE_API_BASE_URL`. React Router uses Vite's `BASE_URL`, so route links and asset paths work beneath `/ShopSphere/`. In repository settings, open **Pages** and choose **GitHub Actions** as the build and deployment source.
 
-To use a separately hosted live API instead of Demo Mode, change the workflow's `VITE_DEMO_MODE` value to `false` and provide `VITE_API_BASE_URL` as a GitHub Actions variable for the external API origin. The workflow still deploys only the frontend; do not put database credentials or JWT secrets in frontend build variables.
+The workflow deploys only the frontend; do not put database credentials or JWT secrets in frontend build variables. `VITE_API_BASE_URL` is a public API origin, not a secret.
 
 ## Environment variables
 
@@ -51,12 +51,11 @@ Never put `MONGODB_URI`, `JWT_SECRET`, owner credentials, or other server secret
 
 To use the real API instead of the standalone demo:
 
-1. Set `VITE_DEMO_MODE=false` and `VITE_API_BASE_URL` to the Railway backend's public origin in Vercel.
-2. Configure Railway with `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `FRONTEND_ORIGIN` set to the exact Vercel origin, and the host-provided `PORT`.
-3. Redeploy the frontend after changing its build variables and redeploy the backend after changing Railway variables.
-4. Verify the backend health endpoint and test catalog loading, customer authentication, and order persistence before presenting live account functionality.
+1. The GitHub Pages workflow sets `VITE_DEMO_MODE=false` and the Railway API origin. For Vercel, set those two variables in the Vercel project and redeploy.
+2. Configure Railway with `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_ORIGIN` set to the exact deployed frontend origin (for the current Pages URL: `https://ghotekardivya2006-sketch.github.io`). Keep backend secrets only in Railway.
+3. Redeploy Railway after changing its variables. Verify `/api/health`, CORS preflight, catalogue loading, customer authentication, and persisted orders before relying on live account functionality.
 
-The backend uses secure HTTP-only authentication cookies. Verify cross-origin cookie behavior with the exact Railway and Vercel domains before relying on live authentication; separate provider domains may not satisfy the existing strict SameSite cookie policy. Do not weaken cookie settings as a deployment workaround. The standalone Demo Mode avoids this dependency and makes no claim that local orders were written to MongoDB.
+The backend uses secure HTTP-only cookies with `SameSite=Strict`. GitHub Pages (`github.io`) and Railway (`railway.app`) are different sites, so browsers will not send this cookie on cross-site API requests; third-party cookie blocking may also prevent authentication even if cookie settings are loosened. As a result, this workflow can connect public catalogue/API requests, but customer sign-in, owner sign-in, and authenticated persistence cannot be relied on with these provider domains. For production accounts, use same-site custom domains for the frontend and API (for example, `shop.example.com` and `api.example.com`) and configure `VITE_API_BASE_URL` and Railway `FRONTEND_ORIGIN` to those domains. Do not weaken cookie settings as a deployment workaround.
 
 ## Checks
 

@@ -9,7 +9,7 @@ export const config = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
-  mongoUri: process.env.MONGODB_URI || '',
+  mongoUri: (process.env.MONGODB_URI || '').trim(),
   jwtSecret: process.env.JWT_SECRET || '',
 }
 

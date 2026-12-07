@@ -18,7 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAGES: 'true'
-      VITE_DEMO_MODE: 'true'
+      VITE_DEMO_MODE: 'false'
+      VITE_API_BASE_URL: 'https://shopsphere-production-e0a592aa.up.railway.app'
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -37,6 +38,19 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+      - name: Verify live API build configuration
+        working-directory: frontend
+        shell: bash
+        run: |
+          if grep -R -F -q 'This Vercel demo works without the Railway backend.' dist/assets; then
+            echo 'Demo Mode login text remains in the production bundle.'
+            exit 1
+          fi
+          if ! grep -R -F -q "$VITE_API_BASE_URL" dist/assets; then
+            echo 'The configured Railway API origin is missing from the production bundle.'
+            exit 1
+          fi
 
       - name: Configure React Router fallback for Pages
         working-directory: frontend
