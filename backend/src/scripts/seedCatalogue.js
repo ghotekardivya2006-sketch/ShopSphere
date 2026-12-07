@@ -136,7 +136,7 @@ function newSampleProducts() {
 
 async function seedCatalogue() {
   requireServerConfiguration()
-  await mongoose.connect(config.mongoUri)
+  await mongoose.connect(config.mongoUri, { dbName: 'shopsphere' })
   const sampleProducts = newSampleProducts()
   const legacyProducts = allProducts.map((product) => ({
     productId: product.id,

@@ -298,7 +298,9 @@ function ProductListingPage() {
                   <div className="listing-empty-state">
                     <span><i className="bi bi-search" aria-hidden="true" /></span>
                     <h3>No Products Found</h3>
-                    <p>{filters.brands.length
+                    <p>{totalProducts === 0
+                      ? 'The ShopSphere catalogue currently has no active products. Please check back after the store catalogue is populated.'
+                      : filters.brands.length
                       ? `There are no active products for ${filters.brands.join(', ')} with the selected filters. Try another brand or clear filters.`
                       : 'Try a different search or clear some filters to see more good finds.'}</p>
                     <button type="button" onClick={clearFilters}>Clear all filters</button>

@@ -65,7 +65,7 @@ function AccountPage() {
       setPassword('')
       await saveAccount(data.customer)
       const requestedPath = new URLSearchParams(location.search).get('next')
-      const nextPath = requestedPath?.startsWith('/') && !requestedPath.startsWith('//') ? requestedPath : '/'
+      const nextPath = requestedPath?.startsWith('/') && !requestedPath.startsWith('//') ? requestedPath : '/dashboard'
       navigate(nextPath, { replace: true })
     } catch (requestError) {
       setError(requestError.message)
