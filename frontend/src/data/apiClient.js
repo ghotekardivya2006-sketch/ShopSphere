@@ -1,4 +1,7 @@
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+const isGitHubPagesBuild = import.meta.env.BASE_URL === '/ShopSphere/'
+const apiBaseUrl = isGitHubPagesBuild
+  ? (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+  : ''
 
 export function apiUrl(path) {
   return `${apiBaseUrl}${path}`

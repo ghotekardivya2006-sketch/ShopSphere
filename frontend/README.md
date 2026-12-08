@@ -51,11 +51,12 @@ Never put `MONGODB_URI`, `JWT_SECRET`, owner credentials, or other server secret
 
 To use the real API instead of the standalone demo:
 
-1. The GitHub Pages workflow sets `VITE_DEMO_MODE=false` and the Railway API origin. For Vercel, set those two variables in the Vercel project and redeploy.
-2. Configure Railway with `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_ORIGIN` set to the exact deployed frontend origin (for the current Pages URL: `https://ghotekardivya2006-sketch.github.io`). Keep backend secrets only in Railway.
-3. Redeploy Railway after changing its variables. Verify `/api/health`, CORS preflight, catalogue loading, customer authentication, and persisted orders before relying on live account functionality.
+1. The GitHub Pages workflow independently sets `VITE_DEMO_MODE=false` and `VITE_API_BASE_URL` to the Railway API origin. It keeps the `/ShopSphere/` base path and deploys only `frontend/dist`.
+2. The existing Vercel project uses `frontend/vercel.json` to proxy `/api/*` to Railway. Vercel builds use relative `/api` paths, so leave `VITE_API_BASE_URL` unset there and set `VITE_DEMO_MODE=false`.
+3. Configure Railway with `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_ORIGIN` containing the exact Vercel origin and the GitHub Pages origin, comma-separated with no paths or trailing slashes. Keep backend secrets only in Railway.
+4. Redeploy both providers after changing their settings. Verify `/api/health`, customer login and `/api/auth/me`, catalogue loading, checkout, and persisted order history.
 
-The backend uses secure HTTP-only cookies with `SameSite=Strict`. GitHub Pages (`github.io`) and Railway (`railway.app`) are different sites, so browsers will not send this cookie on cross-site API requests; third-party cookie blocking may also prevent authentication even if cookie settings are loosened. As a result, this workflow can connect public catalogue/API requests, but customer sign-in, owner sign-in, and authenticated persistence cannot be relied on with these provider domains. For production accounts, use same-site custom domains for the frontend and API (for example, `shop.example.com` and `api.example.com`) and configure `VITE_API_BASE_URL` and Railway `FRONTEND_ORIGIN` to those domains. Do not weaken cookie settings as a deployment workaround.
+The backend uses secure, HTTP-only cookies with `SameSite=Strict`. GitHub Pages and Railway are different sites, so authenticated cookies are not reliable when Pages calls Railway directly. The Vercel rewrite proxies requests through the frontend's own origin; the browser sends and receives the session cookie on that origin, while Railway must allow the Vercel origin through `FRONTEND_ORIGIN`. Keep `Secure`, `HttpOnly`, and `SameSite=Strict`; do not weaken cookie settings as a workaround. Owner authentication uses the same Vercel proxy but remains protected by its separate owner session and routes.
 
 ## Checks
 

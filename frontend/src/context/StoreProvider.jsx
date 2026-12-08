@@ -493,11 +493,11 @@ export function StoreProvider({ children }) {
       setAccountStateCustomerId(account.id)
       synchronized = true
     } catch (error) {
-      commitStore((state) => ({ ...state, account: safeAccount }))
       setNotice({
-        message: `Signed in, but saved shopping data could not be synchronized: ${error.message}`,
+        message: `ShopSphere could not verify your server session or synchronize saved shopping data: ${error.message}`,
         type: 'error',
       })
+      throw error
     }
     if (synchronized) setNotice({ message: 'You are signed in to your ShopSphere account.', type: 'success' })
   }

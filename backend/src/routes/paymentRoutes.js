@@ -152,6 +152,7 @@ paymentRouter.post('/order', requireAuth, async (request, response, next) => {
   let reservedPoints = 0
   let reservedInventory = []
   let reservedCampaignId = null
+  let orderWriteAttempted = false
   try {
     const customer = await Customer.findById(request.customerId)
     if (!customer) throw requestError('Customer account no longer exists.', 401)
@@ -196,6 +197,7 @@ paymentRouter.post('/order', requireAuth, async (request, response, next) => {
     customer.lastActiveAt = new Date()
     await customer.save()
 
+    orderWriteAttempted = true
     const order = await ShopOrder.create({
       customerId: customer._id,
       idempotencyKey,
@@ -209,6 +211,10 @@ paymentRouter.post('/order', requireAuth, async (request, response, next) => {
       couponCampaignId: coupon.campaignId || null,
       paidAt: null,
     })
+    console.info('ShopSphere order stored in MongoDB.', {
+      database: ShopOrder.db.name,
+      collection: ShopOrder.collection.name,
+    })
     reservedPoints = 0
     reservedInventory = []
     reservedCampaignId = null
@@ -220,6 +226,12 @@ paymentRouter.post('/order', requireAuth, async (request, response, next) => {
       message: 'Demo payment created. No money has been charged.',
     })
   } catch (error) {
+    if (orderWriteAttempted) {
+      console.error('ShopSphere order write failed.', {
+        errorName: error.name,
+        errorCode: typeof error.code === 'number' ? error.code : undefined,
+      })
+    }
     if (reservedPoints) await releasePoints(request.customerId, reservedPoints)
     if (reservedInventory.length) await restoreInventory(reservedInventory)
     if (reservedCampaignId) await releaseCampaignUse(reservedCampaignId)

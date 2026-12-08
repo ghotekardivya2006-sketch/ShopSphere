@@ -31,7 +31,7 @@ function getCheckoutIdempotencyKey(cart, customer, paymentMethod, couponCode, po
 
 function CheckoutPage() {
   const navigate = useNavigate()
-  const { products, cart, account, trackActivity, clearPurchasedCartItems, placeOrder } = useStore()
+  const { products, cart, trackActivity, clearPurchasedCartItems, placeOrder } = useStore()
   const checkoutFingerprint = cart.map((item) => `${item.productId}:${item.quantity}`).sort().join('|')
   const items = cart
     .map((line) => {
@@ -40,12 +40,6 @@ function CheckoutPage() {
     })
     .filter(Boolean)
   const totals = calculateCartTotals(items)
-  const [customer, setCustomer] = useState({
-    name: account?.name || '',
-    email: account?.email || '',
-    phone: '',
-    address: '',
-  })
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState(null)
   const [couponMessage, setCouponMessage] = useState('')
@@ -54,10 +48,17 @@ function CheckoutPage() {
   const [pointsToRedeem, setPointsToRedeem] = useState('0')
   const [paymentMethod, setPaymentMethod] = useState('demo_online')
   const [demoOutcome, setDemoOutcome] = useState('success')
+  const [sessionError, setSessionError] = useState('')
   const [signedIn, setSignedIn] = useState(false)
   const [authLoading, setAuthLoading] = useState(true)
   const [checkoutError, setCheckoutError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [customer, setCustomer] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    address: '',
+  })
 
   useEffect(() => {
     if (checkoutFingerprint) trackActivity({ eventType: 'checkout_started', page: '/checkout' })
@@ -88,7 +89,13 @@ function CheckoutPage() {
         }
       })
       .catch((requestError) => {
-        if (active && requestError.status !== 401) setCheckoutError(requestError.message)
+        if (!active) return
+        if (requestError.status === 401) {
+          setSessionError('ShopSphere could not verify your secure session. Sign in again. If this repeats, configure the frontend and API on same-site custom domains.')
+          setCustomer((current) => ({ ...current, name: '', email: '' }))
+        } else {
+          setCheckoutError(requestError.message)
+        }
       })
       .finally(() => {
         if (active) setAuthLoading(false)
@@ -138,7 +145,7 @@ function CheckoutPage() {
       return
     }
     if (!signedIn) {
-      navigate('/login?next=/checkout')
+      setSessionError('ShopSphere could not verify your secure session. Sign in again. If this repeats, configure the frontend and API on same-site custom domains.')
       return
     }
 
@@ -178,7 +185,12 @@ function CheckoutPage() {
         navigate(`/payment/demo/${order.id}`, { state: { outcome: demoOutcome } })
       }
     } catch (requestError) {
-      setCheckoutError(requestError.message)
+      if (requestError.status === 401) {
+        setSignedIn(false)
+        setSessionError('ShopSphere could not verify your secure session. Sign in again. If this repeats, configure the frontend and API on same-site custom domains.')
+      } else {
+        setCheckoutError(requestError.message)
+      }
     } finally {
       setSubmitting(false)
     }
@@ -224,7 +236,10 @@ function CheckoutPage() {
               <div><h2>Delivery details</h2><p>Where should we send your good finds?</p></div>
             </div>
             {!isDemoMode && !authLoading && !signedIn && (
-              <p className="intelligence-sample-banner"><i className="bi bi-person-lock" aria-hidden="true" /><span>Sign in before placing your order. <Link to="/login?next=/checkout">Sign in or create an account</Link></span></p>
+              <p className="intelligence-sample-banner" role="alert">
+                <i className="bi bi-person-lock" aria-hidden="true" />
+                <span>{sessionError || 'Sign in before placing your order.'} <Link to="/login?next=/checkout">Sign in or create an account</Link></span>
+              </p>
             )}
             {isDemoMode && <p className="intelligence-sample-banner"><i className="bi bi-info-circle" aria-hidden="true" /><span>Demo checkout only. Use sample contact details. This order will be saved in this browser’s localStorage, not to the ShopSphere backend or MongoDB. No payment is processed.</span></p>}
             <div className="checkout-fields">

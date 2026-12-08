@@ -56,19 +56,23 @@ function AccountPage() {
     }
     setError('')
     setBusy(true)
+    let credentialsAccepted = false
     try {
       const data = await apiRequest(`/api/auth/${isRegister ? 'register' : 'login'}`, {
         method: 'POST',
         body: JSON.stringify({ name, email, password }),
       })
-      setAuthenticatedCustomer(data.customer)
+      credentialsAccepted = true
       setPassword('')
       await saveAccount(data.customer)
+      setAuthenticatedCustomer(data.customer)
       const requestedPath = new URLSearchParams(location.search).get('next')
       const nextPath = requestedPath?.startsWith('/') && !requestedPath.startsWith('//') ? requestedPath : '/dashboard'
       navigate(nextPath, { replace: true })
     } catch (requestError) {
-      setError(requestError.message)
+      setError(credentialsAccepted && requestError.status === 401
+        ? 'Your credentials were accepted, but this browser could not verify the ShopSphere session cookie. Use same-site custom domains for the frontend and API, then sign in again.'
+        : requestError.message)
     } finally {
       setBusy(false)
     }
