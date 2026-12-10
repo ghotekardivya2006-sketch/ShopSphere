@@ -25,6 +25,7 @@ function AccountPage() {
   const [activityError, setActivityError] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [logoutBusy, setLogoutBusy] = useState(false)
 
   useEffect(() => {
     if (isDemoMode) return undefined
@@ -67,7 +68,7 @@ function AccountPage() {
       await saveAccount(data.customer)
       setAuthenticatedCustomer(data.customer)
       const requestedPath = new URLSearchParams(location.search).get('next')
-      const nextPath = requestedPath?.startsWith('/') && !requestedPath.startsWith('//') ? requestedPath : '/dashboard'
+      const nextPath = requestedPath?.startsWith('/') && !requestedPath.startsWith('//') ? requestedPath : '/login'
       navigate(nextPath, { replace: true })
     } catch (requestError) {
       setError(credentialsAccepted && requestError.status === 401
@@ -118,6 +119,21 @@ function AccountPage() {
     }
   }
 
+  const handleSignOut = async () => {
+    setError('')
+    setLogoutBusy(true)
+    try {
+      await apiRequest('/api/auth/logout', { method: 'POST' })
+      clearAccount()
+      setAuthenticatedCustomer(null)
+      navigate('/', { replace: true })
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLogoutBusy(false)
+    }
+  }
+
   if (isDemoMode) {
     return (
       <section className="commerce-page-section">
@@ -158,16 +174,10 @@ function AccountPage() {
                 <Link className="commerce-primary-button" to="/orders">My orders <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
                 <Link className="commerce-primary-button" to="/wishlist">Wishlist ({wishlist.length})</Link>
                 <Link className="commerce-primary-button" to="/cart">Cart ({cart.length})</Link>
-                <button className="account-signout-button" type="button" onClick={async () => {
-                try {
-                  await apiRequest('/api/auth/logout', { method: 'POST' })
-                  clearAccount()
-                  setAuthenticatedCustomer(null)
-                  navigate('/')
-                } catch (requestError) {
-                  setError(requestError.message)
-                }
-                }}>Sign out</button>
+                <button className="account-signout-button" type="button" onClick={handleSignOut} disabled={logoutBusy}>
+                  <i className={`bi ${logoutBusy ? 'bi-arrow-repeat' : 'bi-box-arrow-right'}`} aria-hidden="true" />
+                  {logoutBusy ? 'Signing out…' : 'Sign Out'}
+                </button>
               </nav>
             </header>
             {error && <p className="form-feedback is-error" role="alert">{error}</p>}
@@ -246,7 +256,7 @@ function AccountPage() {
               Password
               <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={isRegister ? 'new-password' : 'current-password'} minLength="10" maxLength="128" required />
             </label>
-            <button className="commerce-primary-button" type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'} <i className="bi bi-arrow-right" aria-hidden="true" /></button>
+            <button className="commerce-primary-button" type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create account' : 'Login'} <i className="bi bi-arrow-right" aria-hidden="true" /></button>
           </form>
           <p className="account-form-switch">
             {isRegister ? 'Already tried the demo?' : 'New to the demo?'}{' '}

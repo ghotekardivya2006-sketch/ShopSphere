@@ -92,9 +92,9 @@ function Navbar({ onSearchChange }) {
             <i className="bi bi-bag" aria-hidden="true" />
             <span className="cart-count">{cartCount}</span>
           </Link>
-          <Link className="nav-avatar" to="/login" aria-label={account ? `Account for ${account.name}` : 'Login or register'}>
-            {account?.name?.slice(0, 1).toUpperCase() || 'S'}
-          </Link>
+          {account
+            ? <Link className="nav-avatar" to="/login" aria-label={`Account for ${account.name}`}>{account.name.slice(0, 1).toUpperCase()}</Link>
+            : <Link className="nav-login-link" to="/login"><i className="bi bi-person" aria-hidden="true" /> Login</Link>}
         </div>
       </nav>
     </header>

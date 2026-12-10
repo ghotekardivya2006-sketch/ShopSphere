@@ -218,6 +218,28 @@
   font-weight: 700;
 }
 
+.nav-login-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid #6d4bb3;
+  border-radius: 999px;
+  background: #6d4bb3;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nav-login-link:hover {
+  border-color: #54358f;
+  background: #54358f;
+  color: #fff;
+}
+
 .nav-menu-toggle {
   display: none;
   border: 0;

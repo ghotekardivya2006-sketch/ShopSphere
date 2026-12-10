@@ -505,7 +505,14 @@ export function StoreProvider({ children }) {
   const clearAccount = () => {
     accountBootstrapVersion.current += 1
     setAccountStateCustomerId('')
-    commitStore((current) => ({ ...current, account: null }))
+    commitStore((current) => ({
+      ...current,
+      account: null,
+      cart: [],
+      wishlist: [],
+      orders: [],
+      activity: { recentlyViewed: [], categories: [], budgetPreference: null },
+    }))
     setNotice({ message: 'You have signed out of your ShopSphere account.', type: 'success' })
   }
 

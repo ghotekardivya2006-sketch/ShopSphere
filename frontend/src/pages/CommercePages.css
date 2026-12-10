@@ -1235,15 +1235,37 @@
 }
 
 .account-signout-button {
-  padding: 7px 10px;
-  border: 0;
-  background: transparent;
-  color: #938d99;
-  font-size: 0.61rem;
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #e8c9c6;
+  border-radius: 9px;
+  background: #fff8f7;
+  color: #a63e36;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 .account-signout-button:hover {
-  color: #bf594d;
+  border-color: #c97b73;
+  background: #fcebea;
+  color: #8f3029;
+}
+
+.account-signout-button:focus-visible,
+.nav-login-link:focus-visible {
+  outline: 3px solid rgb(109 75 179 / 35%);
+  outline-offset: 3px;
+}
+
+.account-signout-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .account-dashboard {
