@@ -27,6 +27,30 @@ test('health endpoint reports database readiness without a customer session', as
   assert.deepEqual(await response.json(), { status: 'unavailable', database: 'disconnected' })
 })
 
+test('JSON API requests accept normal payloads and reject bodies above the bounded limit', async (context) => {
+  const server = createApp().listen(0, '127.0.0.1')
+  context.after(() => new Promise((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve())
+  }))
+  await new Promise((resolve) => server.once('listening', resolve))
+  const origin = `http://127.0.0.1:${server.address().port}`
+
+  const normal = await fetch(`${origin}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'a'.repeat(300), padding: 'x'.repeat(24 * 1024) }),
+  })
+  assert.equal(normal.status, 401)
+
+  const oversized = await fetch(`${origin}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'a'.repeat(70 * 1024) }),
+  })
+  assert.equal(oversized.status, 413)
+  assert.deepEqual(await oversized.json(), { error: 'Request body exceeds the allowed size.' })
+})
+
 test('orders and reward data require an authenticated customer', async (context) => {
   const server = createApp().listen(0, '127.0.0.1')
   context.after(() => new Promise((resolve, reject) => {

@@ -28,7 +28,7 @@ export function createApp() {
     },
   }))
   app.use(cookieParser())
-  app.use(express.json({ limit: '20kb', strict: true }))
+  app.use(express.json({ limit: '64kb', strict: true }))
 
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -68,11 +68,22 @@ export function createApp() {
   app.use('/api/products', productRouter)
 
   app.use((_request, response) => response.status(404).json({ error: 'API route not found.' }))
-  app.use((error, _request, response, _next) => {
+  app.use((error, request, response, _next) => {
+    if (error.type === 'entity.too.large' || error.status === 413) {
+      console.warn('ShopSphere request body exceeded the configured limit.', {
+        method: request.method,
+        path: request.path,
+        contentLength: request.get('content-length') || 'unknown',
+        limitBytes: error.limit,
+      })
+    }
     console.error('ShopSphere API request failed:', error.message)
     if (response.headersSent) return
     const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 600 ? error.status : 500
-    response.status(status).json({ error: status === 500 ? 'An unexpected server error occurred.' : error.message })
+    const message = status === 413
+      ? 'Request body exceeds the allowed size.'
+      : status === 500 ? 'An unexpected server error occurred.' : error.message
+    response.status(status).json({ error: message })
   })
 
   return app
